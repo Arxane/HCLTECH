@@ -1,8 +1,14 @@
-"""Demo data. Run from backend/:   python -m app.seed --reset
+"""Demo data. Run from backend/:
 
-Creates two companies (to show tenant isolation), users for every role,
-suppliers, products, contract prices, budgets, inventory, a few in-flight
-transactions (so the agents have something to find) and RAG documents.
+    python -m app.seed --reset                  clean start (recommended for demos)
+    python -m app.seed --reset --with-samples   also pre-fill in-flight transactions
+
+Clean start: two companies (to show tenant isolation), users for every role,
+suppliers, products, contract prices, budgets, inventory and the RAG documents.
+No requisitions, POs, invoices, notifications or AI usage: the demo creates them.
+
+--with-samples adds a requisition stuck in approval for 3 days, an overdue,
+partly received PO and an invoice on hold, so every agent finds work at once.
 Every demo password is: Password@123
 """
 import json
@@ -170,13 +176,24 @@ def seed_documents(conn, ids: dict) -> None:
                 print(f"  could not index '{title}' ({e}); approve it later from the Knowledge page")
 
 
+def _drop_all_tables() -> None:
+    conn = connect()
+    try:
+        conn.execute("PRAGMA foreign_keys = OFF")
+        tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' "
+                                             "AND name NOT LIKE 'sqlite_%'").fetchall()]
+        for name in tables:
+            conn.execute(f'DROP TABLE IF EXISTS "{name}"')
+        conn.execute("VACUUM")
+    finally:
+        conn.close()
+
+
 def main() -> None:
     if settings.DB_PATH.exists():
         if "--reset" not in sys.argv:
             sys.exit(f"{settings.DB_PATH} already exists. Run with --reset to recreate it.")
-        settings.DB_PATH.unlink()
-        for suffix in ("-wal", "-shm"):
-            settings.DB_PATH.with_name(settings.DB_PATH.name + suffix).unlink(missing_ok=True)
+        _drop_all_tables()          # works even while the server holds the file open (Windows)
         shutil.rmtree(settings.DOCS_DIR, ignore_errors=True)
         shutil.rmtree(settings.FAISS_DIR, ignore_errors=True)
         settings.DOCS_DIR.mkdir(parents=True)
@@ -184,8 +201,10 @@ def main() -> None:
     init_db()
     conn = connect()
     ids = seed_master_data(conn)
-    seed_transactions(conn, ids)
-    print("Seeded companies, users, catalogue, budgets and demo transactions.")
+    print("Seeded companies, users, catalogue, contract prices, budgets and inventory.")
+    if "--with-samples" in sys.argv:
+        seed_transactions(conn, ids)
+        print("Added sample transactions (stuck requisition, overdue PO, invoice on hold).")
     seed_documents(conn, ids)
     conn.close()
     print(f"Done. Log in with e.g. buyer@meridian.example / {PASSWORD}")
