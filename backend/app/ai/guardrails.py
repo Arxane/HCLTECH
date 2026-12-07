@@ -9,6 +9,7 @@
 import re
 
 from ..errors import BusinessError
+from . import usage
 
 _INJECTION_PATTERNS = [
     r"ignore\s+(all\s+|any\s+|the\s+)?(previous|prior|above|earlier)\s+(instructions|prompts|rules)",
@@ -32,14 +33,18 @@ class GuardrailViolation(BusinessError):
     status_code = 400
 
 
-def screen_input(text: str, max_len: int = 2000) -> str:
+def screen_input(text: str, max_len: int = 2000, *, company_id: int | None = None, module: str = "other") -> str:
     text = (text or "").strip()
+    reason = None
     if not text:
-        raise GuardrailViolation("Empty input")
-    if len(text) > max_len:
-        raise GuardrailViolation(f"Input longer than {max_len} characters")
-    if _INJECTION_RE.search(text):
-        raise GuardrailViolation("Input rejected: it looks like an attempt to override the assistant's instructions")
+        reason = "Empty input"
+    elif len(text) > max_len:
+        reason = f"Input longer than {max_len} characters"
+    elif _INJECTION_RE.search(text):
+        reason = "Input rejected: it looks like an attempt to override the assistant's instructions"
+    if reason:
+        usage.record(company_id, module, "screen", "guardrail", "blocked", error=f"{reason}: {text[:120]}")
+        raise GuardrailViolation(reason)
     return text
 
 

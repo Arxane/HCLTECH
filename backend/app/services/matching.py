@@ -11,7 +11,11 @@ from . import orders
 
 
 def _invoiced_elsewhere(conn, po_line_id: int, invoice_id: int) -> int:
-    return conn.execute("SELECT COALESCE(SUM(quantity),0) FROM invoice_lines WHERE po_line_id=? AND invoice_id<>?",
+    """Quantity already billed on other invoices that were accepted (MATCHED or PAID).
+    Invoices on hold do not count, so a corrected invoice can replace a rejected one."""
+    return conn.execute("SELECT COALESCE(SUM(il.quantity),0) FROM invoice_lines il "
+                        "JOIN invoices i ON i.id=il.invoice_id "
+                        "WHERE il.po_line_id=? AND il.invoice_id<>? AND i.status IN ('MATCHED','PAID')",
                         (po_line_id, invoice_id)).fetchone()[0]
 
 

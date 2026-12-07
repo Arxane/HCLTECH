@@ -35,7 +35,7 @@ class Routing(BaseModel):
     agents: list[str]
 
 
-def route(goal: str | None) -> list[Agent]:
+def route(goal: str | None, company_id: int | None = None) -> list[Agent]:
     if not goal:
         return list(AGENTS.values())
     g = goal.lower()
@@ -46,14 +46,16 @@ def route(goal: str | None) -> list[Agent]:
                 {"role": "system", "content": "Pick which procurement agents should handle the goal. Agents: "
                  + "; ".join(f"{a.name}: {a.description}" for a in AGENTS.values())
                  + ' Return ONLY JSON {"agents": ["name", ...]}. ' + guardrails.DATA_RULE},
-                {"role": "user", "content": guardrails.wrap("user_input", goal)}], Routing)
+                {"role": "user", "content": guardrails.wrap("user_input", goal)}], Routing,
+                company_id=company_id, module="agents", operation="route")
             names = [n for n in out.agents if n in AGENTS]          # LLM output validated against known agents
         except llm.LLMUnavailable:
             names = []
     return [AGENTS[n] for n in names] or list(AGENTS.values())
 
 
-def plan(agent: Agent, observations: list[dict], goal: str | None) -> tuple[list[dict], str]:
+def plan(agent: Agent, observations: list[dict], goal: str | None,
+         company_id: int | None = None) -> tuple[list[dict], str]:
     """Ask the LLM (function calling) which tools to call. Returns (calls, planner)."""
     system = (f"You are the {agent.name} agent of a procurement system. {agent.description} "
               "For each observation that needs action, call exactly one of the provided tools with correct "
@@ -64,7 +66,8 @@ def plan(agent: Agent, observations: list[dict], goal: str | None) -> tuple[list
         user += "\n" + guardrails.wrap("user_input", goal)
     try:
         msg = llm.chat([{"role": "system", "content": system}, {"role": "user", "content": user}],
-                       tools=openai_schema(agent.allowed_tools))
+                       tools=openai_schema(agent.allowed_tools),
+                       company_id=company_id, module="agents", operation=f"plan:{agent.name}")
         calls = []
         for tc in msg.get("tool_calls") or []:
             fn = tc.get("function", {})
@@ -131,14 +134,14 @@ def handle(conn, company_id: int, agent: Agent, call: dict) -> dict:
 
 def run(conn, company_id: int, goal: str | None = None) -> dict:
     if goal:
-        goal = guardrails.screen_input(goal, max_len=500)
+        goal = guardrails.screen_input(goal, max_len=500, company_id=company_id, module="agents")
     report = []
-    for agent in route(goal):
+    for agent in route(goal, company_id):
         observations = agent.observe(conn, company_id)
         if not observations:
             report.append({"agent": agent.name, "observations": 0, "planner": None, "actions": []})
             continue
-        calls, planner = plan(agent, observations, goal)
+        calls, planner = plan(agent, observations, goal, company_id)
         actions = [handle(conn, company_id, agent, c) for c in calls[:settings.AGENT_MAX_ACTIONS]]
         report.append({"agent": agent.name, "observations": len(observations), "planner": planner,
                        "actions": actions})

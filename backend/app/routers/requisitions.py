@@ -6,7 +6,7 @@ from ..db import fetch_all, get_db, transaction
 from ..errors import BusinessError
 from ..models import ApprovalDecision, RequisitionCreate
 from ..security import CurrentUser, get_current_user, require_roles
-from ..services import approval, requisitions
+from ..services import approval, decision_context, requisitions
 
 router = APIRouter(prefix="/api", tags=["requisitions & approvals"])
 
@@ -50,6 +50,13 @@ def get_requisition(req_id: int, conn=Depends(get_db), user: CurrentUser = Depen
 @router.get("/approvals/pending")
 def pending_approvals(conn=Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     return approval.pending_for(conn, user)
+
+
+@router.get("/approvals/{req_id}/context")
+def decision_info(req_id: int, conn=Depends(get_db),
+                  user: CurrentUser = Depends(require_roles("approver", "finance", "procurement_manager", "admin"))):
+    """Everything an approver should see before deciding (read-only)."""
+    return decision_context.build(conn, user, req_id)
 
 
 @router.post("/approvals/{req_id}/decision")

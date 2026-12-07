@@ -22,6 +22,10 @@ class Settings:
     LLM_MODEL = os.getenv("LLM_MODEL", "qwen2.5:3b")     # Ollama model with tool-calling support
                                                          # (qwen2.5, llama3.1, mistral-nemo, ...)
     LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))  # local models on CPU can be slow
+    # AI analytics: optional price per 1,000 tokens (0 for a local Ollama model)
+    LLM_COST_PER_1K_PROMPT = float(os.getenv("LLM_COST_PER_1K_PROMPT", "0"))
+    LLM_COST_PER_1K_COMPLETION = float(os.getenv("LLM_COST_PER_1K_COMPLETION", "0"))
+    LLM_COST_CURRENCY = os.getenv("LLM_COST_CURRENCY", "USD")
 
     # RAG
     EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")

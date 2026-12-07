@@ -65,7 +65,7 @@ def index_document(conn, doc: dict, approver_id: int | None, actor=None) -> dict
     chunks = ingest.chunk_text(text)
     if not chunks:
         raise BusinessError("No text could be extracted from this document")
-    vectors = embeddings.embed(chunks)                       # slow part: outside the DB transaction
+    vectors = embeddings.embed(chunks, company_id=doc["company_id"], operation="embed_document")                       # slow part: outside the DB transaction
     with transaction(conn):
         conn.execute("UPDATE documents SET status='ARCHIVED' WHERE company_id=? AND title=? AND status='APPROVED'",
                      (doc["company_id"], doc["title"]))

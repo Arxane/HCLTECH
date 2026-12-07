@@ -36,7 +36,7 @@ def _confidence(score: float) -> str:
 
 
 def retrieve(conn, company_id: int, question: str) -> list[dict]:
-    qvec = embeddings.embed([question])[0]
+    qvec = embeddings.embed([question], company_id=company_id, operation="embed_query")[0]
     hits = []
     for chunk_id, score in store.search(company_id, qvec, settings.RAG_TOP_K):
         if score < settings.RAG_MIN_SCORE:
@@ -50,7 +50,7 @@ def retrieve(conn, company_id: int, question: str) -> list[dict]:
 
 
 def ask(conn, company_id: int, question: str) -> dict:
-    question = guardrails.screen_input(question, max_len=1000)
+    question = guardrails.screen_input(question, max_len=1000, company_id=company_id, module="rag")
     hits = retrieve(conn, company_id, question)
     if not hits:
         return {"answer": NO_INFO, "sources": [], "confidence": "none", "needs_follow_up": True,
@@ -63,7 +63,7 @@ def ask(conn, company_id: int, question: str) -> dict:
             {"role": "system", "content": ANSWER_PROMPT},
             {"role": "user", "content": guardrails.wrap("document", context)
                                         + "\n\n" + guardrails.wrap("user_input", question)},
-        ], RagAnswer)
+        ], RagAnswer, company_id=company_id, module="rag", operation="answer")
     except llm.LLMUnavailable:
         top = hits[0]                            # extractive fallback: show the best passage
         return {"answer": f"(AI unavailable — most relevant passage)\n{top['text']}",

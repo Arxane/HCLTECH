@@ -14,7 +14,8 @@ from .ai.llm import LLMUnavailable
 from .config import settings
 from .db import init_db
 from .errors import BusinessError
-from .routers import admin, ai_agents, ai_buying, ai_rag, auth, catalogue, invoices, orders, requisitions
+from .routers import (admin, ai_agents, ai_analytics, ai_buying, ai_rag, auth, catalogue, invoices, orders,
+                      requisitions)
 
 
 @asynccontextmanager
@@ -41,7 +42,7 @@ async def llm_unavailable(_: Request, exc: LLMUnavailable):
         "reason": str(exc)})
 
 
-for r in (auth, catalogue, requisitions, orders, invoices, admin, ai_buying, ai_rag, ai_agents):
+for r in (auth, catalogue, requisitions, orders, invoices, admin, ai_buying, ai_rag, ai_agents, ai_analytics):
     app.include_router(r.router)
 
 

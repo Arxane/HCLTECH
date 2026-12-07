@@ -83,11 +83,11 @@ def _tokens(text: str) -> set[str]:
     return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words if len(w) >= 2 and w not in _STOP}
 
 
-def extract(message: str) -> ExtractedRequirements:
+def extract(message: str, company_id: int | None = None) -> ExtractedRequirements:
     return llm.chat_json([
         {"role": "system", "content": EXTRACT_PROMPT % date.today().isoformat()},
         {"role": "user", "content": guardrails.wrap("user_input", message)},
-    ], ExtractedRequirements)
+    ], ExtractedRequirements, company_id=company_id, module="buying", operation="extract")
 
 
 def search(products: list[dict], item: RequirementItem) -> list[dict]:
@@ -123,8 +123,8 @@ def evaluate(conn, company_id: int, item: RequirementItem, product: dict, requir
 
 
 def recommend(conn, company_id: int, message: str, cost_center: str | None) -> dict:
-    message = guardrails.screen_input(message)
-    req = extract(message)                                   # raises llm.LLMUnavailable
+    message = guardrails.screen_input(message, company_id=company_id, module="buying")
+    req = extract(message, company_id)                                   # raises llm.LLMUnavailable
 
     if req.required_by and req.required_by <= date.today():   # small models sometimes invent "today"
         req.required_by = None
@@ -162,7 +162,7 @@ def recommend(conn, company_id: int, message: str, cost_center: str | None) -> d
         explanation, ai_explained = llm.chat_json([
             {"role": "system", "content": EXPLAIN_PROMPT},
             {"role": "user", "content": guardrails.wrap("observations", json.dumps(facts))},
-        ], Explanation).explanation, True
+        ], Explanation, company_id=company_id, module="buying", operation="explain").explanation, True
     except llm.LLMUnavailable:
         explanation, ai_explained = _template_explanation(facts), False
 

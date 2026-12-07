@@ -286,3 +286,21 @@ CREATE TABLE IF NOT EXISTS agent_proposals (
     created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     decided_at  TEXT
 );
+
+-- ---------- AI analytics: one row per LLM call, embedding batch or guardrail block ----------
+CREATE TABLE IF NOT EXISTS ai_usage (
+    id                INTEGER PRIMARY KEY,
+    company_id        INTEGER REFERENCES companies(id),
+    module            TEXT NOT NULL,          -- buying | rag | agents
+    operation         TEXT NOT NULL,          -- extract, explain, answer, route, plan, embed_query, embed_document, screen
+    kind              TEXT NOT NULL CHECK (kind IN ('llm','embedding','guardrail')),
+    model             TEXT,
+    prompt_tokens     INTEGER NOT NULL DEFAULT 0,
+    completion_tokens INTEGER NOT NULL DEFAULT 0,
+    items             INTEGER NOT NULL DEFAULT 0,     -- texts embedded
+    latency_ms        INTEGER NOT NULL DEFAULT 0,
+    status            TEXT NOT NULL CHECK (status IN ('ok','error','invalid_output','blocked')),
+    error             TEXT,
+    created_at        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_ai_usage_company_time ON ai_usage (company_id, created_at);
