@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProcureHub</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Chart.js (optional) for the budget dashboard -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <!-- ---------- Login / registration ---------- -->
+  <section id="auth-screen" class="auth hidden">
+    <div class="card auth-card">
+      <h1>ProcureHub</h1>
+      <p class="muted">AI-powered B2B procurement portal</p>
+
+      <form id="login-form">
+        <h2>Sign in</h2>
+        <label>Email <input name="email" type="email" required autocomplete="username"></label>
+        <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+        <button type="submit">Sign in</button>
+        <p class="muted small">Demo: buyer@meridian.example / Password@123</p>
+        <p><a href="#" id="show-register">Register your company</a></p>
+      </form>
+
+      <form id="register-form" class="hidden">
+        <h2>Register company</h2>
+        <label>Company name <input name="company_name" required></label>
+        <label>GSTIN <input name="gstin" required maxlength="15" placeholder="27AABCM1234A1Z5"></label>
+        <label>PAN <input name="pan" required maxlength="10" placeholder="AABCM1234A"></label>
+        <label>Admin name <input name="admin_name" required></label>
+        <label>Admin email <input name="admin_email" type="email" required></label>
+        <label>Admin password <input name="admin_password" type="password" minlength="8" required></label>
+        <button type="submit">Register</button>
+        <p><a href="#" id="show-login">Back to sign in</a></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ---------- Application shell ---------- -->
+  <div id="app-screen" class="hidden">
+    <header class="topbar">
+      <strong>ProcureHub</strong>
+      <span id="who" class="muted"></span>
+      <button id="logout" class="secondary">Log out</button>
+    </header>
+    <div class="layout">
+      <nav id="nav"></nav>
+      <main id="view"></main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

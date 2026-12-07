@@ -1,0 +1,15 @@
+# Backend
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+httpx>=0.27
+python-multipart>=0.0.9
+
+# AI-B RAG
+pypdf>=4.0
+numpy>=1.26
+sentence-transformers>=2.7   # pulls in torch + transformers
+faiss-cpu>=1.8
+
+# AI-C (optional periodic agent runs)
+apscheduler>=3.10
